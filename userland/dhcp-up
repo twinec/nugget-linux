@@ -1,0 +1,30 @@
+#!/bin/sh
+# dhcp-up: configure Ethernet automatically using DHCP.
+#
+#   dhcp-up
+#
+# The DHCP client stays running in the background to renew the lease.
+# For a fixed address, use eth-up ADDRESS [ROUTER] [DNS] [NETMASK].
+
+if ! ifconfig eth0 up; then
+	echo "dhcp-up: no eth0 (is the SCSI Ethernet adapter on and connected?)"
+	exit 1
+fi
+
+if [ -s /tmp/udhcpc.eth0.pid ]; then
+	oldpid=$(cat /tmp/udhcpc.eth0.pid)
+	case "$oldpid" in
+		*[!0-9]*|'') ;;
+		*) kill "$oldpid" 2>/dev/null ;;
+	esac
+fi
+rm -f /tmp/udhcpc.eth0.pid
+
+ifconfig lo 127.0.0.1 up
+echo "dhcp-up: requesting an address for eth0..."
+udhcpc -i eth0 -s /etc/udhcpc.script -p /tmp/udhcpc.eth0.pid
+status=$?
+if [ "$status" -ne 0 ]; then
+	echo "dhcp-up: udhcpc exited with status $status"
+	exit "$status"
+fi
