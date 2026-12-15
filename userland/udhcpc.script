@@ -1,0 +1,44 @@
+#!/bin/sh
+# udhcpc event hook for Nugget Linux.
+# BusyBox calls this with deconfig, bound, renew (and lease-failure events).
+# DHCP option values are exported as shell variables by udhcpc.
+
+[ -n "$interface" ] || interface=eth0
+
+case "$1" in
+deconfig)
+	# A lease is absent or has expired: don't leave stale routing or DNS.
+	ifconfig "$interface" 0.0.0.0 up
+	route del default 2>/dev/null
+	: > /tmp/resolv.conf
+	;;
+bound|renew)
+	[ -n "$ip" ] || exit 1
+	set -- "$interface" "$ip"
+	[ -n "$subnet" ] && set -- "$@" netmask "$subnet"
+	[ -n "$broadcast" ] && set -- "$@" broadcast "$broadcast"
+	ifconfig "$@" up || exit 1
+
+	# Use the first router offered; multiple default routes aren't useful here.
+	route del default 2>/dev/null
+	for router_ip in $router; do
+		if route add default gw "$router_ip" dev "$interface"; then
+			break
+		fi
+	done
+
+	: > /tmp/resolv.conf
+	for dns_ip in $dns; do
+		echo "nameserver $dns_ip" >> /tmp/resolv.conf
+	done
+	[ -z "$domain" ] || echo "domain $domain" >> /tmp/resolv.conf
+	;;
+nak)
+	echo "dhcp: server rejected the request for $interface"
+	;;
+*)
+	echo "udhcpc: unknown event '$1'" >&2
+	exit 1
+	;;
+esac
+exit 0
