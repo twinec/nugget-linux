@@ -54,10 +54,11 @@ at the shell, or the NuggetInstall app on the desktop, copies the disks onto
 blank floppies.
 
 At the shell, type `desktop` to start the desktop. For Ethernet,
-`eth-up 192.168.1.250` (your own address) or the Network control panel on
-the desktop; for SLIP on the printer port, `net-up`. The network icon in
-the menu bar, left of the clock, is solid while a connection is up, and a
-click on it opens the Network panel.
+`dhcp-up` requests an address automatically, or `eth-up 192.168.1.250`
+(your own address) configures one manually; the Network control panel is
+also available on the desktop. For SLIP on the printer port, `net-up`. The
+network icon in the menu bar, left of the clock, is solid while a connection
+is up, and a click on it opens the Network panel.
 
 ## The desktop
 
